@@ -1803,7 +1803,7 @@ h2{
 
     <p class="subtitle">
 
-        Your device-locked license key is ready.
+        Your 24-hour license key is ready.
 
     </p>
 
@@ -1830,7 +1830,7 @@ h2{
         <p class="card-p">
 
             Your secure GHOST access key has been
-            generated and locked to this device.
+            generated. Valid for 24 hours on any network.
 
         </p>
 
@@ -1863,7 +1863,7 @@ h2{
                 </span>
 
                 <span class="info-value">
-                    DEVICE LOCKED
+                    ANY NETWORK
                 </span>
 
             </div>
@@ -1882,6 +1882,8 @@ h2{
             </div>
 
         </div>
+
+        <div id="expiryLine" style="text-align:center;margin:10px 0 2px;font-family:'Courier New',monospace;font-size:11px;font-weight:800;color:#FFD700;letter-spacing:.3px;"></div>
 
 
         <div class="key-label">
@@ -1972,7 +1974,7 @@ h2{
 
         <div class="secure-line">
 
-            ● DEVICE LOCKED • SECURE KEY SYSTEM
+            ● 24 HOUR KEY • SECURE KEY SYSTEM
 
         </div>
 
@@ -2156,191 +2158,160 @@ async function checkSecurity() {
 
 async function generateLockedKey() {
 
+    /*
+     * TIME-BASED KEY (network / IP par depend nahi)
+     * Key = [6 chars: issue minute, obfuscated] + [10 chars: signature]
+     * App is key ko banne ke minute se poore 24 ghante tak valid maanta hai.
+     * IMPORTANT: app ke (MainActivity.checkTimeKey / macOf) logic se match karna chahiye.
+     */
+
+    const chars =
+        "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+
+    // issue minute (minutes since epoch) - 24 ghante poore minute ke hisaab se
+    const T =
+        Math.floor(
+            Date.now() / 60000
+        );
+
+
+    // minute ko 30 bit me obfuscate karke 6 chars
+    const v =
+        (T ^ 0x2A5C3E71) & 0x3FFFFFFF;
+
+    let timePart = "";
+
+    for (let k = 5; k >= 0; k--) {
+
+        timePart +=
+            chars.charAt(
+                (v >> (5 * k)) & 31
+            );
+
+    }
+
+
+    // signature: sin-based PRNG, seed = T*7 + 13579
+    let seed = T * 7 + 13579;
+
+    function rnd() {
+
+        var x =
+            Math.sin(seed++) * 10000;
+
+        return Math.abs(
+            x - Math.floor(x)
+        );
+
+    }
+
+    let mac = "";
+
+    for (let i = 0; i < 10; i++) {
+
+        mac +=
+            chars.charAt(
+                Math.floor(
+                    rnd() * chars.length
+                )
+            );
+
+    }
+
+
+    const all = timePart + mac;
+
+    const segments = [
+        all.substring(0, 4),
+        all.substring(4, 8),
+        all.substring(8, 12),
+        all.substring(12, 16)
+    ];
+
+
+    document.getElementById(
+        'finalKey'
+    ).innerText =
+        "GHOST-" + segments.join("-");
+
+
+    // expiry: user ke apne local timezone me dikhao
+    try {
+
+        const exp =
+            new Date((T + 1440) * 60000);
+
+        const txt =
+            exp.toLocaleString(
+                undefined,
+                {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZoneName: "short"
+                }
+            );
+
+        document.getElementById(
+            'expiryLine'
+        ).innerText =
+            "EXPIRES: " + txt;
+
+    } catch (eExp) {
+
+        document.getElementById(
+            'expiryLine'
+        ).innerText =
+            "VALID FOR 24 HOURS";
+
+    }
+
+
+    /*
+     * IP sirf screen par dikhane ke liye (key isse nahi banti)
+     */
+
     try {
 
         let response;
 
-        let data;
-
-
-        /*
-         * PRIMARY IP API
-         */
-
         try {
 
-            response =
-                await fetch(
-                    'https://api.ipify.org?format=json',
-                    {
-                        cache:"no-store"
-                    }
-                );
-
+            response = await fetch(
+                'https://api.ipify.org?format=json',
+                { cache: "no-store" }
+            );
 
             if (!response.ok) {
-                throw new Error(
-                    "Primary IP API failed"
-                );
+                throw new Error("ip1");
             }
 
+        } catch (e1) {
 
-            data =
-                await response.json();
-
-
-        } catch(primaryError) {
-
-
-            /*
-             * FALLBACK IP API
-             * Only used if primary fails.
-             */
-
-            response =
-                await fetch(
-                    'https://api64.ipify.org?format=json',
-                    {
-                        cache:"no-store"
-                    }
-                );
-
-
-            if (!response.ok) {
-                throw new Error(
-                    "Fallback IP API failed"
-                );
-            }
-
-
-            data =
-                await response.json();
+            response = await fetch(
+                'https://api64.ipify.org?format=json',
+                { cache: "no-store" }
+            );
 
         }
 
+        const data =
+            await response.json();
 
-        const ip =
+        document.getElementById(
+            'userIP'
+        ).innerText =
             data.ip;
 
-
-        /*
-         * IMPORTANT:
-         * Show the fetched IP on screen.
-         */
+    } catch (e2) {
 
         document.getElementById(
             'userIP'
         ).innerText =
-            ip;
-
-
-        /*
-         * ORIGINAL DAILY SEED
-         */
-
-        const day =
-            Math.floor(
-                Date.now() / 86400000
-            );
-
-
-        const ipSeed =
-            parseInt(
-                ip
-                .replace(/\./g,'')
-                .substring(0,6)
-            );
-
-
-        /*
-         * ORIGINAL SEED
-         */
-
-        let seed =
-            ipSeed +
-            day +
-            2026;
-
-
-        function rnd() {
-
-            var x =
-                Math.sin(seed++) *
-                10000;
-
-
-            return Math.abs(
-                x -
-                Math.floor(x)
-            );
-
-        }
-
-
-        /*
-         * ORIGINAL CHARACTERS
-         */
-
-        const chars =
-            "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-
-        let segments = [];
-
-
-        for(let i = 0; i < 4; i++) {
-
-            let s = "";
-
-
-            for(let j = 0; j < 4; j++) {
-
-                let r =
-                    Math.floor(
-                        rnd() *
-                        chars.length
-                    );
-
-
-                s +=
-                    chars.charAt(r);
-
-            }
-
-
-            segments.push(s);
-
-        }
-
-
-        /*
-         * ORIGINAL GHOST KEY
-         */
-
-        const finalKey =
-            "GHOST-" +
-            segments.join("-");
-
-
-        document.getElementById(
-            'finalKey'
-        ).innerText =
-            finalKey;
-
-
-    } catch(err) {
-
-
-        document.getElementById(
-            'userIP'
-        ).innerText =
-            "UNAVAILABLE";
-
-
-        document.getElementById(
-            'finalKey'
-        ).innerText =
-            "CONNECT TO INTERNET";
+            "HIDDEN";
 
     }
 
