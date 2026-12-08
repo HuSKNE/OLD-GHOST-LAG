@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,91 +46,6 @@
             padding: 28px 16px;
             overflow-x: hidden;
             position: relative;
-        }
-
-        /* =========================
-           BACKGROUND VIDEO
-        ========================== */
-
-        .bg-video-layer {
-            position: fixed;
-            inset: 0;
-            overflow: hidden;
-            z-index: 0;
-        }
-
-        .bg-video-layer video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .bg-video-overlay {
-            position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(circle at 50% -10%, rgba(255,215,0,0.10), transparent 40%),
-                linear-gradient(rgba(5,4,2,0.55), rgba(5,4,2,0.72));
-        }
-
-        /* =========================
-           SOUND TOGGLE
-        ========================== */
-
-        .sound-toggle {
-            position: fixed;
-            left: 50%;
-            bottom: 22px;
-            transform: translateX(-50%);
-            z-index: 5;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 11px 18px;
-            border-radius: 50px;
-            border: 1px solid rgba(255,215,0,0.30);
-            background: rgba(10, 8, 3, 0.85);
-            backdrop-filter: blur(10px);
-            color: var(--blue-light);
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: .3px;
-            cursor: pointer;
-            box-shadow:
-                0 10px 26px rgba(0,0,0,0.4),
-                0 0 16px rgba(255,215,0,0.12);
-            animation: soundTogglePop .35s ease, soundToggleFloat 2.6s ease-in-out .35s infinite;
-            transition: opacity .3s ease, transform .3s ease;
-        }
-
-        .sound-toggle svg {
-            width: 16px;
-            height: 16px;
-            fill: var(--blue-light);
-            flex: 0 0 16px;
-        }
-
-        .sound-toggle.hide {
-            opacity: 0;
-            transform: translateX(-50%) translateY(14px);
-            pointer-events: none;
-        }
-
-        @keyframes soundTogglePop {
-            0% { opacity: 0; transform: translateX(-50%) translateY(14px) scale(.92); }
-            100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-        }
-
-        @keyframes soundToggleFloat {
-            0%, 100% { transform: translateX(-50%) translateY(0); }
-            50% { transform: translateX(-50%) translateY(-4px); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .sound-toggle {
-                animation: none !important;
-            }
         }
 
         /* =========================
@@ -749,20 +665,6 @@
 
 <body>
 
-    <!-- Looping Background Video -->
-    <div class="bg-video-layer">
-        <video id="bgVideo" autoplay muted loop playsinline preload="auto">
-            <source src="./assets/bg-video.mp4" type="video/mp4">
-        </video>
-        <div class="bg-video-overlay"></div>
-    </div>
-
-    <!-- Sound Toggle -->
-    <button class="sound-toggle" id="soundToggle" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-        <span id="soundToggleText">Enable Sound</span>
-    </button>
-
     <!-- Animated Snow Background -->
     <div class="snow-layer">
         <span class="snow"></span>
@@ -923,48 +825,6 @@
         </div>
 
     </main>
-
-    <script>
-        (function () {
-            const video = document.getElementById('bgVideo');
-            const toggle = document.getElementById('soundToggle');
-            const toggleText = document.getElementById('soundToggleText');
-            if (!video || !toggle) return;
-
-            let soundOn = false;
-
-            function enableSound() {
-                video.muted = false;
-                video.volume = 1;
-                video.play().catch(function () {
-                    /* if browser still blocks it, fall back to muted loop */
-                    video.muted = true;
-                });
-                soundOn = !video.muted;
-                toggleText.textContent = soundOn ? 'Sound On' : 'Enable Sound';
-                if (soundOn) {
-                    setTimeout(function () {
-                        toggle.classList.add('hide');
-                    }, 900);
-                }
-            }
-
-            function disableSound() {
-                video.muted = true;
-                soundOn = false;
-                toggleText.textContent = 'Enable Sound';
-                toggle.classList.remove('hide');
-            }
-
-            toggle.addEventListener('click', function () {
-                if (soundOn) {
-                    disableSound();
-                } else {
-                    enableSound();
-                }
-            });
-        })();
-    </script>
 
 </body>
 </html>
